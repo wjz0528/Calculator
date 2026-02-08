@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>多功能科学计算器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2196F3;
+            --primary-dark: #1976D2;
+            --primary-light: #E3F2FD;
+            --secondary-color: #4CAF50;
+            --accent-color: #FF9800;
+            --error-color: #F44336;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --background: #F5F5F5;
+            --surface: #FFFFFF;
+            --border-color: #E0E0E0;
+        }
+
+        .theme-green {
+            --primary-color: #4CAF50;
+            --primary-dark: #388E3C;
+            --primary-light: #E8F5E8;
+        }
+
+        .theme-purple {
+            --primary-color: #9C27B0;
+            --primary-dark: #7B1FA2;
+            --primary-light: #F3E5F5;
+        }
+
+        .theme-orange {
+            --primary-color: #FF9800;
+            --primary-dark: #F57C00;
+            --primary-light: #FFF3E0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            -webkit-touch-callout: text;
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+            touch-action: pan-x pan-y;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+
+        /* 标题栏 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .theme-selector {
+            display: flex;
+            gap: 8px;
+        }
+
+        .theme-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-btn.blue { background: #2196F3; }
+        .theme-btn.green { background: #4CAF50; }
+        .theme-btn.purple { background: #9C27B0; }
+        .theme-btn.orange { background: #FF9800; }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        /* 主显示区域 */
+        .main-display-container {
+            background-color: var(--surface);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #mainInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1.2rem;
+            background-color: var(--surface);
+            color: var(--text-primary);
+        }
+
+        #mainInput:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .calculate-btn {
+            padding: 0 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .calculate-btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .result-container {
+            background-color: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 80px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .result-title {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        #resultOutput {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* 计算器网格 */
+        .calculator-grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .calculator-grid-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* 基础计算器 */
+        .basic-calculator {
+            background-color: var(--surface);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 18px 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-number {
+            background-color: var(--surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-operator {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-clear {
+            background-color: var(--error-color);
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-equals {
+            background-color: var(--secondary-color);
+            color: white;
+            grid-column: span 2;
+        }
+
+        /* 科学计算器 */
+        .scientific-calculator {
+            background-color: var(--surface);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .sci-buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .sci-btn {
+            padding: 12px 5px;
+            font-size: 0.9rem;
+        }
+
+        .sci-btn-func {
+            background-color: #E1BEE7;
+            color: var(--text-primary);
+        }
+
+        /* 功能区域 */
+        .function-tabs {
+            display: flex;
+            background-color: var(--surface);
+            border-radius: 10px 10px 0 0;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .function-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background-color: var(--surface);
+            color: var(--text-secondary);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .function-tab:hover {
+            background-color: var(--primary-light);
+        }
+
+        .function-tab.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .function-content {
+            background-color: var(--surface);
+            border-radius: 0 0 10px 10px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .function-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-light);
+        }
+
+        /* 单位换算 */
+        .converter-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--surface);
+            color: var(--text-primary);
+            font-size: 1rem;
+            flex: 1;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+
+        .action-btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        /* 绘图区域 */
+        .graph-container {
+            background-color: var(--surface);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            margin-top: 20px;
+            min-height: 300px;
+            position: relative;
+        }
+
+        #graphCanvas {
+            width: 100%;
+            height: 280px;
+            background-color: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .graph-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .graph-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        /* 方程求解 */
+        .equation-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .equation-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .equation-coefficient {
+            width: 80px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        /* 设置菜单 */
+        .settings-menu {
+            position: fixed;
+            top: 0;
+            right: -300px;
+            width: 300px;
+            height: 100vh;
+            background-color: var(--surface);
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .settings-menu.active {
+            right: 0;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-light);
+        }
+
+        .settings-header h3 {
+            color: var(--primary-color);
+        }
+
+        .close-settings {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .setting-group {
+            margin-bottom: 25px;
+        }
+
+        .setting-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary-dark);
+        }
+
+        .mode-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mode-btn {
+            padding: 12px 15px;
+            background-color: var(--background);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+        }
+
+        .mode-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            
+            #mainInput {
+                font-size: 1rem;
+                padding: 12px;
+            }
+            
+            .btn {
+                padding: 15px 8px;
+                font-size: 1.1rem;
+            }
+            
+            .sci-buttons-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .settings-menu {
+                width: 100%;
+                right: -100%;
+            }
+            
+            .calculator-grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .buttons-grid {
+                gap: 8px;
+            }
+            
+            .btn {
+                padding: 12px 5px;
+                font-size: 1rem;
+            }
+            
+            .sci-buttons-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .converter-row {
+                flex-wrap: wrap;
+            }
+            
+            .input-area {
+                flex-direction: column;
+            }
+            
+            .calculate-btn {
+                width: 100%;
+                padding: 12px;
+            }
+        }
+
+        /* 工具类 */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-10 {
+            margin-top: 10px;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-10 {
+            margin-bottom: 10px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .w-100 {
+            width: 100%;
+        }
+
+        /* 结果样式 */
+        .result-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-right: 10px;
+        }
+
+        .result-value {
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 标题栏 -->
+        <div class="header">
+            <h1><i class="fas fa-calculator"></i> 多功能科学计算器</h1>
+            <div class="header-actions">
+                <div class="theme-selector">
+                    <div class="theme-btn blue" onclick="changeTheme('default')"></div>
+                    <div class="theme-btn green" onclick="changeTheme('green')"></div>
+                    <div class="theme-btn purple" onclick="changeTheme('purple')"></div>
+                    <div class="theme-btn orange" onclick="changeTheme('orange')"></div>
+                </div>
+                <button class="settings-btn" onclick="toggleSettings()">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 主显示区域 -->
+        <div class="main-display-container">
+            <div class="input-area">
+                <input type="text" id="mainInput" placeholder="输入表达式或数字，按Enter计算" autocomplete="off">
+                <button class="calculate-btn" onclick="calculateMain()">计算</button>
+            </div>
+            <div class="result-container">
+                <div class="result-title">计算结果</div>
+                <div id="resultOutput">等待输入...</div>
+            </div>
+        </div>
+
+        <!-- 计算器网格 -->
+        <div class="calculator-grid-container">
+            <!-- 计算器 -->
+            <div class="basic-calculator">
+                <h3 class="function-title">基础计算</h3>
+                <div class="buttons-grid" id="basicButtons">
+                    <!-- 按钮通过JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <!-- 科学计算器 -->
+            <div class="scientific-calculator">
+                <h3 class="function-title">科学计算</h3>
+                <div class="sci-buttons-grid" id="sciButtons">
+                    <!-- 按钮通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能标签 -->
+        <div class="function-tabs">
+            <button class="function-tab active" onclick="switchFunction('unit')">单位换算</button>
+            <button class="function-tab" onclick="switchFunction('base')">进制转换</button>
+            <button class="function-tab" onclick="switchFunction('equation')">方程求解</button>
+            <button class="function-tab" onclick="switchFunction('graph')">函数绘图</button>
+            <button class="function-tab" onclick="switchFunction('relative')">亲戚计算</button>
+            <button class="function-tab" onclick="switchFunction('history')">历史记录</button>
+        </div>
+
+        <!-- 功能内容 -->
+        <div class="function-content" id="functionContent">
+            <!-- 功能内容通过JavaScript动态加载 -->
+        </div>
+    </div>
+
+    <!-- 设置菜单 -->
+    <div class="settings-menu" id="settingsMenu">
+        <div class="settings-header">
+            <h3><i class="fas fa-sliders-h"></i> 设置</h3>
+            <button class="close-settings" onclick="toggleSettings()">&times;</button>
+        </div>
+        
+        <div class="setting-group">
+            <div class="setting-title">主题颜色</div>
+            <div style="display: flex; gap: 15px; margin-top: 10px;">
+                <div class="theme-btn blue" onclick="changeTheme('default')" style="border: 3px solid var(--primary-color);"></div>
+                <div class="theme-btn green" onclick="changeTheme('green')"></div>
+                <div class="theme-btn purple" onclick="changeTheme('purple')"></div>
+                <div class="theme-btn orange" onclick="changeTheme('orange')"></div>
+            </div>
+        </div>
+        
+        <div class="setting-group">
+            <div class="setting-title">计算精度</div>
+            <select id="precisionSelect" style="width: 100%; padding: 10px; margin-top: 10px;" onchange="changePrecision(this.value)">
+                <option value="2">2位小数</option>
+                <option value="4" selected>4位小数</option>
+                <option value="6">6位小数</option>
+                <option value="8">8位小数</option>
+                <option value="10">10位小数</option>
+            </select>
+        </div>
+        
+        <div class="setting-group">
+            <div class="setting-title">其他选项</div>
+            <button class="action-btn mt-10" onclick="clearAllData()">
+                <i class="fas fa-trash"></i> 清除所有数据
+            </button>
+            <button class="action-btn mt-10" onclick="exportHistory()">
+                <i class="fas fa-download"></i> 导出历史记录
+            </button>
+            <button class="action-btn mt-10" onclick="showAbout()">
+                <i class="fas fa-info-circle"></i> 关于计算器
+            </button>
+        </div>
+    </div>
+
+    <!-- 关于模态框 -->
+    <div style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;" id="aboutModal">
+        <div style="background-color: var(--surface); border-radius: 12px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto;">
+            <div style="padding: 20px; background-color: var(--primary-color); color: white; border-radius: 12px 12px 0 0;">
+                <h3>关于多功能科学计算器</h3>
+            </div>
+            <div style="padding: 20px;">
+                <h4>版本: v3.0</h4>
+                <p><strong>功能说明:</strong></p>
+                <ul style="margin-left: 20px; margin-bottom: 15px;">
+                    <li>基础计算: 四则运算、括号</li>
+                    <li>科学计算: 三角函数、对数、指数等</li>
+                    <li>单位换算: 长度、重量、温度等</li>
+                    <li>进制转换: 二、八、十、十六进制</li>
+                    <li>方程求解: 一元二次、三次方程</li>
+                    <li>函数绘图: 绘制函数图像</li>
+                    <li>亲戚称呼: 中文亲戚关系计算</li>
+                    <li>历史记录: 自动保存和导出</li>
+                </ul>
+                <p><strong>使用说明:</strong></p>
+                <ul style="margin-left: 20px; margin-bottom: 15px;">
+                    <li>在输入框中输入表达式，按Enter或点击计算按钮</li>
+                    <li>支持复制粘贴功能</li>
+                    <li>所有结果显示在同一个结果区域</li>
+                    <li>点击下方标签切换不同功能</li>
+                </ul>
+                <div style="text-align: center; margin-top: 20px;">
+                    <button onclick="document.getElementById('aboutModal').style.display='none'" style="padding: 10px 30px; background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer;">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局变量 ====================
+        let currentTheme = localStorage.getItem('calculator_theme') || 'default';
+        let currentPrecision = localStorage.getItem('calc_precision') || '4';
+        let calculationHistory = JSON.parse(localStorage.getItem('calculator_history')) || [];
+        let graphData = [];
+        const MAX_HISTORY = 100;
+        let currentFunction = 'unit';
+        let graphCanvas, graphCtx;
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            // 应用主题
+            applyTheme(currentTheme);
+            
+            // 初始化计算器按钮
+            initBasicCalculator();
+            initScientificCalculator();
+            
+            // 初始化功能区域
+            switchFunction('unit');
+            
+            // 加载历史记录
+            loadHistory();
+            
+            // 初始化绘图画布
+            initGraphCanvas();
+            
+            // 设置精度选择
+            document.getElementById('precisionSelect').value = currentPrecision;
+            
+            // 添加键盘事件监听
+            document.addEventListener('keydown', handleKeyboardInput);
+            
+            // 允许输入框粘贴
+            document.getElementById('mainInput').addEventListener('paste', (e) => {
+                // 允许粘贴
+                setTimeout(() => {
+                    // 可选：清理粘贴的内容
+                    cleanInput();
+                }, 0);
+            });
+        });
+
+        // ==================== 主题管理 ====================
+        function changeTheme(theme) {
+            currentTheme = theme;
+            localStorage.setItem('calculator_theme', theme);
+            applyTheme(theme);
+        }
+
+        function applyTheme(theme) {
+            document.body.classList.remove('theme-green', 'theme-purple', 'theme-orange');
+            if (theme !== 'default') {
+                document.body.classList.add(`theme-${theme}`);
+            }
+        }
+
+        // ==================== 精度设置 ====================
+        function changePrecision(precision) {
+            currentPrecision = precision;
+            localStorage.setItem('calc_precision', precision);
+        }
+
+        function formatNumber(num) {
+            if (typeof num !== 'number' || isNaN(num)) return '无效数字';
+            
+            if (Math.abs(num) > 1e12 || (Math.abs(num) < 1e-6 && num !== 0)) {
+                return num.toExponential(parseInt(currentPrecision));
+            }
+            
+            const fixedNum = num.toFixed(parseInt(currentPrecision));
+            // 移除末尾的零
+            return parseFloat(fixedNum).toString();
+        }
+
+        // ==================== 设置菜单 ====================
+        function toggleSettings() {
+            document.getElementById('settingsMenu').classList.toggle('active');
+        }
+
+        // ==================== 功能切换 ====================
+        function switchFunction(funcName) {
+            currentFunction = funcName;
+            
+            // 更新标签页状态
+            document.querySelectorAll('.function-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.textContent.includes(getFunctionName(funcName))) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // 更新功能区域
+            document.getElementById('functionContent').innerHTML = getFunctionContent(funcName);
+            
+            // 初始化特定功能
+            if (funcName === 'graph') {
+                setTimeout(initGraphCanvas, 100);
+            } else if (funcName === 'history') {
+                updateHistoryDisplay();
+            } else if (funcName === 'unit') {
+                updateUnitOptions();
+            }
+        }
+
+        function getFunctionName(funcKey) {
+            const funcNames = {
+                'unit': '单位换算',
+                'base': '进制转换',
+                'equation': '方程求解',
+                'graph': '函数绘图',
+                'relative': '亲戚计算',
+                'history': '历史记录'
+            };
+            return funcNames[funcKey] || '单位换算';
+        }
+
+        function getFunctionContent(funcName) {
+            switch(funcName) {
+                case 'unit':
+                    return `
+                        <h3 class="function-title">单位换算</h3>
+                        <select id="unitCategory" onchange="updateUnitOptions()">
+                            <option value="length">长度</option>
+                            <option value="weight">重量</option>
+                            <option value="temperature">温度</option>
+                            <option value="area">面积</option>
+                            <option value="volume">体积</option>
+                            <option value="speed">速度</option>
+                        </select>
+                        
+                        <div class="converter-row mt-10">
+                            <input type="number" id="unitValue" placeholder="输入数值" step="any">
+                        </div>
+                        
+                        <div class="converter-row">
+                            <select id="unitFrom"></select>
+                            <span>→</span>
+                            <select id="unitTo"></select>
+                        </div>
+                        
+                        <button class="action-btn" onclick="convertUnits()">转换</button>
+                    `;
+                
+                case 'base':
+                    return `
+                        <h3 class="function-title">进制转换</h3>
+                        <div class="converter-row">
+                            <input type="text" id="baseInput" placeholder="输入数字">
+                            <select id="baseFrom">
+                                <option value="2">二进制</option>
+                                <option value="8">八进制</option>
+                                <option value="10" selected>十进制</option>
+                                <option value="16">十六进制</option>
+                            </select>
+                            <span>→</span>
+                            <select id="baseTo">
+                                <option value="2" selected>二进制</option>
+                                <option value="8">八进制</option>
+                                <option value="10">十进制</option>
+                                <option value="16">十六进制</option>
+                            </select>
+                        </div>
+                        
+                        <button class="action-btn" onclick="convertBase()">转换</button>
+                    `;
+                
+                case 'equation':
+                    return `
+                        <h3 class="function-title">方程求解</h3>
+                        <div class="equation-inputs">
+                            <div class="equation-row">
+                                <select id="equationType" onchange="updateEquationForm()">
+                                    <option value="quadratic">一元二次方程</option>
+                                    <option value="cubic">一元三次方程</option>
+                                    <option value="linear">一元一次方程</option>
+                                </select>
+                            </div>
+                            
+                            <div id="equationForm">
+                                <!-- 方程表单动态生成 -->
+                            </div>
+                            
+                            <button class="action-btn" onclick="solveEquation()">求解方程</button>
+                        </div>
+                    `;
+                
+                case 'graph':
+                    return `
+                        <h3 class="function-title">函数绘图</h3>
+                        <div class="converter-row">
+                            <input type="text" id="graphFunction" placeholder="输入函数，如: sin(x) + x^2" value="sin(x)">
+                            <input type="number" id="graphMin" placeholder="x最小值" value="-10" step="any">
+                            <input type="number" id="graphMax" placeholder="x最大值" value="10" step="any">
+                        </div>
+                        
+                        <div class="graph-controls">
+                            <button class="action-btn" onclick="plotGraph()">绘制图形</button>
+                            <button class="action-btn" onclick="clearGraph()">清除图形</button>
+                        </div>
+                        
+                        <div class="graph-container">
+                            <canvas id="graphCanvas"></canvas>
+                        </div>
+                    `;
+                
+                case 'relative':
+                    return `
+                        <h3 class="function-title">亲戚称呼计算</h3>
+                        <p>输入亲戚关系，如：爸爸的妈妈的姐姐</p>
+                        <input type="text" id="relativeInput" class="w-100 mb-10" placeholder="输入亲戚关系">
+                        
+                        <div class="quick-relatives" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0;">
+                            <button class="relative-btn" onclick="addRelative('爸爸')">爸爸</button>
+                            <button class="relative-btn" onclick="addRelative('妈妈')">妈妈</button>
+                            <button class="relative-btn" onclick="addRelative('爷爷')">爷爷</button>
+                            <button class="relative-btn" onclick="addRelative('奶奶')">奶奶</button>
+                            <button class="relative-btn" onclick="addRelative('哥哥')">哥哥</button>
+                            <button class="relative-btn" onclick="addRelative('姐姐')">姐姐</button>
+                            <button class="relative-btn" onclick="addRelative('弟弟')">弟弟</button>
+                            <button class="relative-btn" onclick="addRelative('妹妹')">妹妹</button>
+                        </div>
+                        
+                        <button class="action-btn mt-10" onclick="calculateRelative()">计算称呼</button>
+                    `;
+                
+                case 'history':
+                    return `
+                        <h3 class="function-title">计算历史</h3>
+                        <div class="history-container" id="historyList"></div>
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <button class="action-btn" onclick="clearHistory()">清空历史</button>
+                            <button class="action-btn" onclick="exportHistory()">导出历史</button>
+                        </div>
+                    `;
+                
+                default:
+                    return '<h3 class="function-title">请选择功能</h3>';
+            }
+        }
+
+        // ==================== 基础计算器 ====================
+        function initBasicCalculator() {
+            const buttons = [
+                { text: 'C', class: 'btn-clear', action: 'clear' },
+                { text: '(', class: 'btn-number', action: '(' },
+                { text: ')', class: 'btn-number', action: ')' },
+                { text: '⌫', class: 'btn-delete', action: 'backspace' },
+                { text: '7', class: 'btn-number', action: '7' },
+                { text: '8', class: 'btn-number', action: '8' },
+                { text: '9', class: 'btn-number', action: '9' },
+                { text: '÷', class: 'btn-operator', action: '/' },
+                { text: '4', class: 'btn-number', action: '4' },
+                { text: '5', class: 'btn-number', action: '5' },
+                { text: '6', class: 'btn-number', action: '6' },
+                { text: '×', class: 'btn-operator', action: '*' },
+                { text: '1', class: 'btn-number', action: '1' },
+                { text: '2', class: 'btn-number', action: '2' },
+                { text: '3', class: 'btn-number', action: '3' },
+                { text: '−', class: 'btn-operator', action: '-' },
+                { text: '0', class: 'btn-number', action: '0' },
+                { text: '.', class: 'btn-number', action: '.' },
+                { text: '=', class: 'btn-equals', action: 'equals' },
+                { text: '+', class: 'btn-operator', action: '+' }
+            ];
+
+            document.getElementById('basicButtons').innerHTML = buttons.map(btn => `
+                <button class="btn ${btn.class}" onclick="handleButton('${btn.action}')">
+                    ${btn.text}
+                </button>
+            `).join('');
+        }
+
+        function initScientificCalculator() {
+            const sciButtons = [
+                { text: 'sin', action: 'sin(' },
+                { text: 'cos', action: 'cos(' },
+                { text: 'tan', action: 'tan(' },
+                { text: 'asin', action: 'asin(' },
+                { text: 'acos', action: 'acos(' },
+                { text: 'atan', action: 'atan(' },
+                { text: 'log', action: 'log10(' },
+                { text: 'ln', action: 'ln(' },
+                { text: 'exp', action: 'exp(' },
+                { text: '√', action: 'sqrt(' },
+                { text: 'x²', action: '^2' },
+                { text: 'x³', action: '^3' },
+                { text: 'x^y', action: '^' },
+                { text: '10^x', action: '10^' },
+                { text: 'e^x', action: 'e^' },
+                { text: 'π', action: 'π' },
+                { text: 'e', action: 'e' },
+                { text: '(', action: '(' },
+                { text: ')', action: ')' },
+                { text: '!', action: '!' },
+                { text: '1/x', action: '1/' },
+                { text: '|x|', action: 'abs(' },
+                { text: 'Rand', action: 'rand' }
+            ];
+
+            document.getElementById('sciButtons').innerHTML = sciButtons.map(btn => `
+                <button class="btn sci-btn sci-btn-func" onclick="appendToInput('${btn.action}')">
+                    ${btn.text}
+                </button>
+            `).join('');
+        }
+
+        function handleButton(action) {
+            const input = document.getElementById('mainInput');
+            
+            switch(action) {
+                case 'clear':
+                    input.value = '';
+                    break;
+                case 'backspace':
+                    input.value = input.value.slice(0, -1);
+                    break;
+                case 'equals':
+                    calculateMain();
+                    break;
+                default:
+                    appendToInput(action);
+            }
+        }
+
+        function appendToInput(value) {
+            const input = document.getElementById('mainInput');
+            const cursorPos = input.selectionStart;
+            const currentValue = input.value;
+            
+            // 插入值到光标位置
+            input.value = currentValue.substring(0, cursorPos) + 
+                          value + 
+                          currentValue.substring(cursorPos);
+            
+            // 移动光标到插入位置之后
+            input.selectionStart = input.selectionEnd = cursorPos + value.length;
+            input.focus();
+        }
+
+        function cleanInput() {
+            const input = document.getElementById('mainInput');
+            // 可以在这里添加输入清理逻辑
+            // 例如：input.value = input.value.replace(/[^0-9+\-*/.()πe]/g, '');
+        }
+
+        // ==================== 主计算函数 ====================
+        function calculateMain() {
+            const input = document.getElementById('mainInput');
+            const expression = input.value.trim();
+            
+            if (!expression) {
+                showResult('请输入表达式');
+                return;
+            }
+            
+            try {
+                const result = evaluateExpression(expression);
+                const formattedResult = formatNumber(result);
+                
+                // 显示结果
+                showResult(`${expression} = ${formattedResult}`);
+                
+                // 添加到历史记录
+                addToHistory(`${expression} = ${formattedResult}`);
+                
+            } catch (error) {
+                showResult(`计算错误: ${error.message}`);
+            }
+        }
+
+        function evaluateExpression(expr) {
+            // 预处理表达式
+            let processedExpr = expr
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/−/g, '-')
+                .replace(/\^/g, '**')
+                .replace(/π/g, 'Math.PI')
+                .replace(/e(?![a-zA-Z])/g, 'Math.E')
+                .replace(/sin\(/gi, 'Math.sin(Math.PI/180*')
+                .replace(/cos\(/gi, 'Math.cos(Math.PI/180*')
+                .replace(/tan\(/gi, 'Math.tan(Math.PI/180*')
+                .replace(/asin\(/gi, 'Math.asin(')
+                .replace(/acos\(/gi, 'Math.acos(')
+                .replace(/atan\(/gi, 'Math.atan(')
+                .replace(/log10\(/gi, 'Math.log10(')
+                .replace(/ln\(/gi, 'Math.log(')
+                .replace(/exp\(/gi, 'Math.exp(')
+                .replace(/sqrt\(/gi, 'Math.sqrt(')
+                .replace(/abs\(/gi, 'Math.abs(');
+            
+            // 处理阶乘
+            processedExpr = processedExpr.replace(/(\d+)!/g, (match, num) => {
+                return factorial(parseInt(num)).toString();
+            });
+            
+            // 安全计算
+            return Function(`"use strict"; return (${processedExpr})`)();
+        }
+
+        function factorial(n) {
+            if (n < 0) throw new Error("负数没有阶乘");
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        function showResult(content) {
+            const resultDiv = document.getElementById('resultOutput');
+            const timestamp = new Date().toLocaleTimeString();
+            resultDiv.innerHTML = `
+                <div class="result-item">
+                    <span class="result-label">[${timestamp}]</span>
+                    <span class="result-value">${content}</span>
+                </div>
+                ${resultDiv.innerHTML}
+            `;
+        }
+
+        // ==================== 单位换算 ====================
+        function updateUnitOptions() {
+            const category = document.getElementById('unitCategory').value;
+            const units = getUnitsForCategory(category);
+            
+            const unitFrom = document.getElementById('unitFrom');
+            const unitTo = document.getElementById('unitTo');
+            
+            unitFrom.innerHTML = units.map(unit => `<option value="${unit.value}">${unit.name}</option>`).join('');
+            unitTo.innerHTML = units.map(unit => `<option value="${unit.value}">${unit.name}</option>`).join('');
+            
+            if (units.length > 1) {
+                unitTo.selectedIndex = 1;
+            }
+        }
+
+        function getUnitsForCategory(category) {
+            const units = {
+                length: [
+                    { value: 'm', name: '米' },
+                    { value: 'km', name: '千米' },
+                    { value: 'cm', name: '厘米' },
+                    { value: 'mm', name: '毫米' },
+                    { value: 'mile', name: '英里' },
+                    { value: 'ft', name: '英尺' },
+                    { value: 'in', name: '英寸' }
+                ],
+                weight: [
+                    { value: 'g', name: '克' },
+                    { value: 'kg', name: '千克' },
+                    { value: 'lb', name: '磅' },
+                    { value: 'oz', name: '盎司' },
+                    { value: 't', name: '吨' }
+                ],
+                temperature: [
+                    { value: 'c', name: '摄氏度' },
+                    { value: 'f', name: '华氏度' },
+                    { value: 'k', name: '开尔文' }
+                ],
+                area: [
+                    { value: 'sqm', name: '平方米' },
+                    { value: 'sqkm', name: '平方千米' },
+                    { value: 'hectare', name: '公顷' },
+                    { value: 'mu', name: '亩' }
+                ],
+                volume: [
+                    { value: 'l', name: '升' },
+                    { value: 'ml', name: '毫升' },
+                    { value: 'cum', name: '立方米' },
+                    { value: 'gal', name: '加仑' }
+                ],
+                speed: [
+                    { value: 'mps', name: '米/秒' },
+                    { value: 'kmph', name: '千米/时' },
+                    { value: 'mph', name: '英里/时' },
+                    { value: 'knot', name: '节' }
+                ]
+            };
+            
+            return units[category] || units.length;
+        }
+
+        function convertUnits() {
+            try {
+                const value = parseFloat(document.getElementById('unitValue').value);
+                const category = document.getElementById('unitCategory').value;
+                const fromUnit = document.getElementById('unitFrom').value;
+                const toUnit = document.getElementById('unitTo').value;
+                
+                if (isNaN(value)) {
+                    showResult('请输入有效数值');
+                    return;
+                }
+                
+                const result = convertUnitValue(value, fromUnit, toUnit, category);
+                const fromName = getUnitName(fromUnit, category);
+                const toName = getUnitName(toUnit, category);
+                
+                const resultText = `${value} ${fromName} = ${formatNumber(result)} ${toName}`;
+                showResult(`单位换算: ${resultText}`);
+                addToHistory(`单位换算: ${resultText}`);
+                
+            } catch (error) {
+                showResult('单位换算错误');
+            }
+        }
+
+        function convertUnitValue(value, from, to, category) {
+            const standardValue = toStandard(value, from, category);
+            return fromStandard(standardValue, to, category);
+        }
+
+        function toStandard(value, unit, category) {
+            const conversions = {
+                length: {
+                    'm': val => val,
+                    'km': val => val * 1000,
+                    'cm': val => val / 100,
+                    'mm': val => val / 1000,
+                    'mile': val => val * 1609.344,
+                    'ft': val => val * 0.3048,
+                    'in': val => val * 0.0254
+                },
+                weight: {
+                    'g': val => val,
+                    'kg': val => val * 1000,
+                    'lb': val => val * 453.59237,
+                    'oz': val => val * 28.349523125,
+                    't': val => val * 1000000
+                },
+                temperature: {
+                    'c': val => val,
+                    'f': val => (val - 32) * 5 / 9,
+                    'k': val => val - 273.15
+                },
+                speed: {
+                    'mps': val => val,
+                    'kmph': val => val * 1000 / 3600,
+                    'mph': val => val * 1609.344 / 3600,
+                    'knot': val => val * 1852 / 3600
+                }
+            };
+            
+            return conversions[category][unit](value);
+        }
+
+        function fromStandard(value, unit, category) {
+            const conversions = {
+                length: {
+                    'm': val => val,
+                    'km': val => val / 1000,
+                    'cm': val => val * 100,
+                    'mm': val => val * 1000,
+                    'mile': val => val / 1609.344,
+                    'ft': val => val / 0.3048,
+                    'in': val => val / 0.0254
+                },
+                weight: {
+                    'g': val => val,
+                    'kg': val => val / 1000,
+                    'lb': val => val / 453.59237,
+                    'oz': val => val / 28.349523125,
+                    't': val => val / 1000000
+                },
+                temperature: {
+                    'c': val => val,
+                    'f': val => val * 9 / 5 + 32,
+                    'k': val => val + 273.15
+                },
+                speed: {
+                    'mps': val => val,
+                    'kmph': val => val * 3600 / 1000,
+                    'mph': val => val * 3600 / 1609.344,
+                    'knot': val => val * 3600 / 1852
+                }
+            };
+            
+            return conversions[category][unit](value);
+        }
+
+        function getUnitName(unit, category) {
+            const units = getUnitsForCategory(category);
+            const unitObj = units.find(u => u.value === unit);
+            return unitObj ? unitObj.name : unit;
+        }
+
+        // ==================== 进制转换 ====================
+        function convertBase() {
+            try {
+                const input = document.getElementById('baseInput').value.trim();
+                const fromBase = parseInt(document.getElementById('baseFrom').value);
+                const toBase = parseInt(document.getElementById('baseTo').value);
+                
+                if (!input) {
+                    showResult('请输入数字');
+                    return;
+                }
+                
+                const decimal = parseInt(input, fromBase);
+                if (isNaN(decimal)) {
+                    throw new Error("无效的数字");
+                }
+                
+                let result;
+                switch(toBase) {
+                    case 2:
+                        result = decimal.toString(2);
+                        break;
+                    case 8:
+                        result = decimal.toString(8);
+                        break;
+                    case 10:
+                        result = decimal.toString();
+                        break;
+                    case 16:
+                        result = decimal.toString(16).toUpperCase();
+                        break;
+                    default:
+                        result = decimal.toString(toBase);
+                }
+                
+                const fromName = getBaseName(fromBase);
+                const toName = getBaseName(toBase);
+                const resultText = `${input} (${fromName}) = ${result} (${toName})`;
+                
+                showResult(`进制转换: ${resultText}`);
+                addToHistory(`进制转换: ${resultText}`);
+                
+            } catch (error) {
+                showResult('进制转换错误');
+            }
+        }
+
+        function getBaseName(base) {
+            const bases = {
+                2: '二进制',
+                8: '八进制',
+                10: '十进制',
+                16: '十六进制'
+            };
+            return bases[base] || `基${base}`;
+        }
+
+        // ==================== 方程求解 ====================
+        function updateEquationForm() {
+            const type = document.getElementById('equationType').value;
+            const formDiv = document.getElementById('equationForm');
+            
+            if (type === 'quadratic') {
+                formDiv.innerHTML = `
+                    <div class="equation-row">
+                        <input type="number" id="eqA" class="equation-coefficient" placeholder="a" value="1" step="any">
+                        <span>x² +</span>
+                        <input type="number" id="eqB" class="equation-coefficient" placeholder="b" value="0" step="any">
+                        <span>x +</span>
+                        <input type="number" id="eqC" class="equation-coefficient" placeholder="c" value="0" step="any">
+                        <span>= 0</span>
+                    </div>
+                `;
+            } else if (type === 'cubic') {
+                formDiv.innerHTML = `
+                    <div class="equation-row">
+                        <input type="number" id="eqA" class="equation-coefficient" placeholder="a" value="1" step="any">
+                        <span>x³ +</span>
+                        <input type="number" id="eqB" class="equation-coefficient" placeholder="b" value="0" step="any">
+                        <span>x² +</span>
+                        <input type="number" id="eqC" class="equation-coefficient" placeholder="c" value="0" step="any">
+                        <span>x +</span>
+                        <input type="number" id="eqD" class="equation-coefficient" placeholder="d" value="0" step="any">
+                        <span>= 0</span>
+                    </div>
+                `;
+            } else if (type === 'linear') {
+                formDiv.innerHTML = `
+                    <div class="equation-row">
+                        <input type="number" id="eqA" class="equation-coefficient" placeholder="a" value="1" step="any">
+                        <span>x +</span>
+                        <input type="number" id="eqB" class="equation-coefficient" placeholder="b" value="0" step="any">
+                        <span>= 0</span>
+                    </div>
+                `;
+            }
+        }
+
+        function solveEquation() {
+            const type = document.getElementById('equationType').value;
+            
+            try {
+                let result;
+                
+                if (type === 'quadratic') {
+                    const a = parseFloat(document.getElementById('eqA').value);
+                    const b = parseFloat(document.getElementById('eqB').value);
+                    const c = parseFloat(document.getElementById('eqC').value);
+                    
+                    if (isNaN(a) || isNaN(b) || isNaN(c)) {
+                        showResult('请输入完整的系数');
+                        return;
+                    }
+                    
+                    if (a === 0) {
+                        showResult('二次项系数a不能为0');
+                        return;
+                    }
+                    
+                    result = solveQuadratic(a, b, c);
+                    
+                } else if (type === 'cubic') {
+                    const a = parseFloat(document.getElementById('eqA').value);
+                    const b = parseFloat(document.getElementById('eqB').value);
+                    const c = parseFloat(document.getElementById('eqC').value);
+                    const d = parseFloat(document.getElementById('eqD').value);
+                    
+                    if (isNaN(a) || isNaN(b) || isNaN(c) || isNaN(d)) {
+                        showResult('请输入完整的系数');
+                        return;
+                    }
+                    
+                    if (a === 0) {
+                        showResult('三次项系数a不能为0');
+                        return;
+                    }
+                    
+                    result = solveCubic(a, b, c, d);
+                    
+                } else if (type === 'linear') {
+                    const a = parseFloat(document.getElementById('eqA').value);
+                    const b = parseFloat(document.getElementById('eqB').value);
+                    
+                    if (isNaN(a) || isNaN(b)) {
+                        showResult('请输入完整的系数');
+                        return;
+                    }
+                    
+                    if (a === 0) {
+                        if (b === 0) {
+                            result = '无穷多解';
+                        } else {
+                            result = '无解';
+                        }
+                    } else {
+                        const x = -b / a;
+                        result = `x = ${formatNumber(x)}`;
+                    }
+                }
+                
+                showResult(`方程求解: ${result}`);
+                addToHistory(`方程求解: ${result}`);
+                
+            } catch (error) {
+                showResult(`方程求解错误: ${error.message}`);
+            }
+        }
+
+        function solveQuadratic(a, b, c) {
+            const discriminant = b * b - 4 * a * c;
+            
+            if (discriminant > 0) {
+                const x1 = (-b + Math.sqrt(discriminant)) / (2 * a);
+                const x2 = (-b - Math.sqrt(discriminant)) / (2 * a);
+                return `x₁ = ${formatNumber(x1)}, x₂ = ${formatNumber(x2)}`;
+            } else if (discriminant === 0) {
+                const x = -b / (2 * a);
+                return `x = ${formatNumber(x)} (重根)`;
+            } else {
+                const real = -b / (2 * a);
+                const imag = Math.sqrt(-discriminant) / (2 * a);
+                return `x₁ = ${formatNumber(real)} + ${formatNumber(imag)}i, x₂ = ${formatNumber(real)} - ${formatNumber(imag)}i`;
+            }
+        }
+
+        function solveCubic(a, b, c, d) {
+            // 简化版三次方程求解（仅实根）
+            // 使用数值方法
+            const roots = [];
+            const step = 0.1;
+            
+            // 在[-100, 100]范围内搜索实根
+            for (let x = -100; x <= 100; x += step) {
+                const y1 = a*x*x*x + b*x*x + c*x + d;
+                const x2 = x + step;
+                const y2 = a*x2*x2*x2 + b*x2*x2 + c*x2 + d;
+                
+                // 检查符号变化
+                if (y1 * y2 <= 0) {
+                    // 使用二分法精确求解
+                    let left = x, right = x2;
+                    for (let i = 0; i < 50; i++) {
+                        const mid = (left + right) / 2;
+                        const yMid = a*mid*mid*mid + b*mid*mid + c*mid + d;
+                        
+                        if (Math.abs(yMid) < 1e-10) {
+                            roots.push(mid);
+                            break;
+                        }
+                        
+                        if (y1 * yMid <= 0) {
+                            right = mid;
+                        } else {
+                            left = mid;
+                        }
+                    }
+                }
+            }
+            
+            if (roots.length === 0) {
+                return '在实数范围内无解';
+            }
+            
+            // 去重
+            const uniqueRoots = [];
+            roots.forEach(root => {
+                if (!uniqueRoots.some(r => Math.abs(r - root) < 0.01)) {
+                    uniqueRoots.push(root);
+                }
+            });
+            
+            if (uniqueRoots.length === 1) {
+                return `x = ${formatNumber(uniqueRoots[0])}`;
+            } else {
+                return uniqueRoots.map((root, i) => `x${i+1} = ${formatNumber(root)}`).join(', ');
+            }
+        }
+
+        // ==================== 函数绘图 ====================
+        function initGraphCanvas() {
+            graphCanvas = document.getElementById('graphCanvas');
+            if (!graphCanvas) return;
+            
+            // 设置画布尺寸
+            graphCanvas.width = graphCanvas.offsetWidth;
+            graphCanvas.height = graphCanvas.offsetHeight;
+            
+            graphCtx = graphCanvas.getContext('2d');
+            drawGrid();
+        }
+
+        function drawGrid() {
+            if (!graphCtx) return;
+            
+            const width = graphCanvas.width;
+            const height = graphCanvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            // 清除画布
+            graphCtx.clearRect(0, 0, width, height);
+            
+            // 绘制网格
+            graphCtx.strokeStyle = '#e0e0e0';
+            graphCtx.lineWidth = 1;
+            
+            // 垂直网格线
+            for (let x = 0; x <= width; x += 40) {
+                graphCtx.beginPath();
+                graphCtx.moveTo(x, 0);
+                graphCtx.lineTo(x, height);
+                graphCtx.stroke();
+            }
+            
+            // 水平网格线
+            for (let y = 0; y <= height; y += 40) {
+                graphCtx.beginPath();
+                graphCtx.moveTo(0, y);
+                graphCtx.lineTo(width, y);
+                graphCtx.stroke();
+            }
+            
+            // 绘制坐标轴
+            graphCtx.strokeStyle = '#000000';
+            graphCtx.lineWidth = 2;
+            
+            // X轴
+            graphCtx.beginPath();
+            graphCtx.moveTo(0, centerY);
+            graphCtx.lineTo(width, centerY);
+            graphCtx.stroke();
+            
+            // Y轴
+            graphCtx.beginPath();
+            graphCtx.moveTo(centerX, 0);
+            graphCtx.lineTo(centerX, height);
+            graphCtx.stroke();
+            
+            // 坐标轴标签
+            graphCtx.fillStyle = '#000000';
+            graphCtx.font = '12px Arial';
+            graphCtx.fillText('x', width - 10, centerY - 5);
+            graphCtx.fillText('y', centerX + 5, 10);
+        }
+
+        function plotGraph() {
+            const funcStr = document.getElementById('graphFunction').value;
+            const xMin = parseFloat(document.getElementById('graphMin').value);
+            const xMax = parseFloat(document.getElementById('graphMax').value);
+            
+            if (!funcStr || isNaN(xMin) || isNaN(xMax) || xMin >= xMax) {
+                showResult('请输入有效的函数和范围');
+                return;
+            }
+            
+            try {
+                drawGrid();
+                
+                const width = graphCanvas.width;
+                const height = graphCanvas.height;
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const scale = 40; // 每单位像素数
+                
+                // 绘制函数
+                graphCtx.strokeStyle = '#2196F3';
+                graphCtx.lineWidth = 2;
+                graphCtx.beginPath();
+                
+                let firstPoint = true;
+                
+                for (let pixelX = 0; pixelX < width; pixelX++) {
+                    const x = (pixelX - centerX) / scale;
+                    
+                    if (x < xMin || x > xMax) continue;
+                    
+                    try {
+                        const y = evaluateFunction(funcStr, x);
+                        
+                        if (!isFinite(y)) continue;
+                        
+                        const pixelY = centerY - y * scale;
+                        
+                        if (firstPoint) {
+                            graphCtx.moveTo(pixelX, pixelY);
+                            firstPoint = false;
+                        } else {
+                            graphCtx.lineTo(pixelX, pixelY);
+                        }
+                    } catch (e) {
+                        // 跳过无效点
+                        firstPoint = true;
+                    }
+                }
+                
+                graphCtx.stroke();
+                
+                showResult(`绘制函数: ${funcStr}, 范围: [${xMin}, ${xMax}]`);
+                addToHistory(`绘制函数: ${funcStr}`);
+                
+            } catch (error) {
+                showResult('绘图错误: ' + error.message);
+            }
+        }
+
+        function evaluateFunction(funcStr, x) {
+            // 替换变量x
+            let expr = funcStr
+                .replace(/sin\(/gi, 'Math.sin(Math.PI/180*')
+                .replace(/cos\(/gi, 'Math.cos(Math.PI/180*')
+                .replace(/tan\(/gi, 'Math.tan(Math.PI/180*')
+                .replace(/asin\(/gi, 'Math.asin(')
+                .replace(/acos\(/gi, 'Math.acos(')
+                .replace(/atan\(/gi, 'Math.atan(')
+                .replace(/log10\(/gi, 'Math.log10(')
+                .replace(/ln\(/gi, 'Math.log(')
+                .replace(/exp\(/gi, 'Math.exp(')
+                .replace(/sqrt\(/gi, 'Math.sqrt(')
+                .replace(/abs\(/gi, 'Math.abs(')
+                .replace(/\^/g, '**');
+            
+            // 替换变量x
+            expr = expr.replace(/x/g, '(' + x + ')');
+            
+            // 安全计算
+            return Function(`"use strict"; return (${expr})`)();
+        }
+
+        function clearGraph() {
+            drawGrid();
+            showResult('已清除图形');
+        }
+
+        // ==================== 亲戚称呼计算 ====================
+        function addRelative(relative) {
+            const input = document.getElementById('relativeInput');
+            const current = input.value;
+            input.value = current + (current ? '的' : '') + relative;
+        }
+
+        function calculateRelative() {
+            const input = document.getElementById('relativeInput').value.trim();
+            if (!input) {
+                showResult('请输入亲戚关系');
+                return;
+            }
+            
+            const result = getRelativeTitle(input);
+            showResult(`亲戚计算: ${input} = ${result}`);
+            addToHistory(`亲戚计算: ${input} = ${result}`);
+        }
+
+        function getRelativeTitle(relation) {
+            const directRelations = {
+                '爸爸': '父亲',
+                '妈妈': '母亲',
+                '爷爷': '祖父',
+                '奶奶': '祖母',
+                '外公': '外祖父',
+                '外婆': '外祖母',
+                '哥哥': '兄长',
+                '姐姐': '姐姐',
+                '弟弟': '弟弟',
+                '妹妹': '妹妹'
+            };
+            
+            const relationRules = {
+                '爸爸': {
+                    '爸爸': '爷爷',
+                    '妈妈': '奶奶',
+                    '哥哥': '伯父',
+                    '弟弟': '叔父',
+                    '姐姐': '姑妈',
+                    '妹妹': '姑姑'
+                },
+                '妈妈': {
+                    '爸爸': '外公',
+                    '妈妈': '外婆',
+                    '哥哥': '舅舅',
+                    '弟弟': '舅舅',
+                    '姐姐': '姨妈',
+                    '妹妹': '姨妈'
+                }
+            };
+            
+            const parts = relation.split('的');
+            if (parts.length === 0) return "未知关系";
+            
+            let current = parts[0];
+            for (let i = 1; i < parts.length; i++) {
+                const mapping = relationRules[current];
+                if (mapping) {
+                    current = mapping[parts[i]] || parts[i];
+                } else {
+                    current = parts[i];
+                }
+            }
+            
+            return directRelations[current] || current;
+        }
+
+        // ==================== 历史记录管理 ====================
+        function addToHistory(record) {
+            const timestamp = new Date().toLocaleTimeString();
+            const historyItem = {
+                time: timestamp,
+                record: record,
+                id: Date.now()
+            };
+            
+            calculationHistory.unshift(historyItem);
+            if (calculationHistory.length > MAX_HISTORY) {
+                calculationHistory.pop();
+            }
+            
+            saveHistory();
+            if (currentFunction === 'history') {
+                updateHistoryDisplay();
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const saved = localStorage.getItem('calculator_history');
+                if (saved) {
+                    calculationHistory = JSON.parse(saved);
+                }
+            } catch (error) {
+                calculationHistory = [];
+            }
+        }
+
+        function saveHistory() {
+            localStorage.setItem('calculator_history', JSON.stringify(calculationHistory));
+        }
+
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            if (!historyList) return;
+            
+            if (calculationHistory.length === 0) {
+                historyList.innerHTML = '<p class="text-center">暂无历史记录</p>';
+                return;
+            }
+            
+            historyList.innerHTML = calculationHistory.map(item => `
+                <div class="history-item">
+                    <div class="history-time">${item.time}</div>
+                    <div>${item.record}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm("确定要清空所有历史记录吗？")) {
+                calculationHistory = [];
+                saveHistory();
+                updateHistoryDisplay();
+                showResult('历史记录已清空');
+            }
+        }
+
+        function exportHistory() {
+            if (calculationHistory.length === 0) {
+                showResult('没有历史记录可导出');
+                return;
+            }
+            
+            let exportText = "多功能计算器历史记录\n";
+            exportText += "生成时间: " + new Date().toLocaleString() + "\n\n";
+            
+            calculationHistory.forEach(item => {
+                exportText += `${item.time} - ${item.record}\n`;
+            });
+            
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `calculator_history_${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showResult('历史记录已导出');
+        }
+
+        // ==================== 辅助函数 ====================
+        function showAbout() {
+            document.getElementById('aboutModal').style.display = 'flex';
+            toggleSettings();
+        }
+
+        function clearAllData() {
+            if (confirm("确定要清除所有数据吗？包括历史记录、主题设置等所有信息。此操作不可撤销。")) {
+                localStorage.clear();
+                calculationHistory = [];
+                currentTheme = 'default';
+                currentPrecision = '4';
+                applyTheme('default');
+                document.getElementById('mainInput').value = '';
+                showResult('所有数据已清除');
+                toggleSettings();
+            }
+        }
+
+        function handleKeyboardInput(event) {
+            if (event.key === 'Enter') {
+                calculateMain();
+            } else if (event.ctrlKey && event.key === 'c') {
+                // 允许复制
+            } else if (event.ctrlKey && event.key === 'v') {
+                // 允许粘贴
+            }
+        }
+
+        // 初始化单位换算选项
+        if (document.getElementById('unitCategory')) {
+            updateUnitOptions();
+        }
+
+        // 初始化方程表单
+        updateEquationForm();
+
+        // 初始化绘图画布（延迟执行确保DOM加载完成）
+        setTimeout(initGraphCanvas, 500);
+    </script>
+</body>
+</html>
